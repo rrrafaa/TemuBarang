@@ -181,13 +181,16 @@ try {
     await rejects(submit(first), '23514');
     await uploadEvidence(member, first);
     await db.exec(submit(first));
+    assert.equal((await db.query("select name from storage.objects where bucket_id='recovery-evidence'")).rows.length, 1);
     await db.exec(submit(first));
     await rejects(`select public.review_recovery_request('${first}','completed')`, '42501');
     await login(stranger);
+    assert.equal((await db.query("select name from storage.objects where bucket_id='recovery-evidence'")).rows.length, 0);
     assert.equal((await db.query('select id from public.recovery_requests')).rows.length, 0);
     await uploadEvidence(stranger, second);
     await db.exec(submit(second));
     await login(owner);
+    assert.equal((await db.query("select name from storage.objects where bucket_id='recovery-evidence'")).rows.length, 2);
     await rejects(`update public.lost_items set status='closed' where id='${lost}'`, '23514');
     await db.exec(`select public.review_recovery_request('${first}','confirmed')`);
     assert.equal((await db.query(`select status from public.lost_items where id='${lost}'`)).rows[0].status, 'open');

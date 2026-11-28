@@ -1,6 +1,13 @@
 package com.example.temubarang.features.found.ui.screen
 
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import kotlinx.coroutines.CancellationException
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -81,6 +88,7 @@ fun RecoveryDetailScreen(viewModel: LostItemsViewModel, requestId: String, onBac
                     AppDetailRow("Lokasi penemuan", request.location)
                     AppDetailRow("Perkiraan waktu", formatRecoveryTime(request.foundAt))
                     AppDetailRow("Kondisi barang", request.condition)
+                    RecoveryEvidencePhoto(request.evidencePath, viewModel)
                 }
                 AppSectionCard("Informasi Pengambilan") {
                     AppDetailRow("Penyimpan barang", request.custodian)
@@ -113,6 +121,44 @@ fun RecoveryDetailScreen(viewModel: LostItemsViewModel, requestId: String, onBac
             },
             dismissButton = { TextButton(onClick = { decision = null }) { Text("Batal") } }
         )
+    }
+}
+
+@Composable
+private fun RecoveryEvidencePhoto(path: String?, viewModel: LostItemsViewModel) {
+    if (path.isNullOrBlank()) {
+        Text("Pengajuan ini tidak memiliki foto bukti.", style = MaterialTheme.typography.bodySmall)
+        return
+    }
+
+    key(path, viewModel.userId) {
+        var retry by remember { mutableIntStateOf(0) }
+        var photo by remember { mutableStateOf<Bitmap?>(null) }
+        var failed by remember { mutableStateOf(false) }
+        LaunchedEffect(retry) {
+            failed = false
+            try {
+                photo = viewModel.loadRecoveryPhoto(path)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                failed = true
+            }
+        }
+        val bitmap = photo
+        when {
+            bitmap != null -> Image(
+                bitmap = remember(bitmap) { bitmap.asImageBitmap() },
+                contentDescription = "Foto bukti kondisi barang",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(14.dp))
+            )
+            failed -> {
+                Text("Foto bukti belum bisa dimuat.")
+                TextButton(onClick = { retry++ }) { Text("Coba Lagi") }
+            }
+            else -> LinearProgressIndicator(Modifier.fillMaxWidth())
+        }
     }
 }
 
