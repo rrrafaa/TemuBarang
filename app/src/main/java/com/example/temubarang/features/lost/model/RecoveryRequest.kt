@@ -28,7 +28,8 @@ data class RecoveryRequest(
     val custodian: String,
     @SerialName("pickup_location") val pickup: String,
     val notes: String,
-    val status: String
+    val status: String,
+    @SerialName("evidence_path") val evidencePath: String? = null
 ) {
     val statusLabel: String get() = when (status) {
         "pending" -> "Menunggu pemeriksaan"

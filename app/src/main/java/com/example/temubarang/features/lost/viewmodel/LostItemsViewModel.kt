@@ -33,6 +33,8 @@ class LostItemsViewModel(private val repository: LostItemRepository) : ViewModel
     val recovery = _recovery.asStateFlow()
     val userId: String? get() = repository.signedInUserId()
 
+    suspend fun loadRecoveryPhoto(path: String) = repository.loadRecoveryPhoto(path)
+
     fun clearRecoveryMessage() = _recovery.update { it.copy(error = null, notice = null) }
 
     fun loadRecovery() = runRecovery {

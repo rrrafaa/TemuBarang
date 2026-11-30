@@ -62,6 +62,13 @@ class LostItemRepository(
         }.decodeList<RecoveryRequest>()
     }
 
+    suspend fun loadRecoveryPhoto(path: String): Bitmap = withContext(Dispatchers.IO) {
+        val bytes = client.storage.from("recovery-evidence").downloadAuthenticated(path)
+        checkNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size)) {
+            "Foto bukti tidak dapat dibaca."
+        }
+    }
+
     private var uploadedRecoveryPhoto: String? = null
 
     suspend fun submitRecovery(submission: RecoverySubmission, photo: Uri?) = withContext(Dispatchers.IO) {
