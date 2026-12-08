@@ -36,10 +36,11 @@ import com.example.temubarang.features.lost.viewmodel.LostItemsViewModel
 import com.example.temubarang.features.lost.viewmodel.LostDraftViewModel
 import com.example.temubarang.features.lost.ui.screen.LostItemDetailScreen
 import com.example.temubarang.ui.theme.BrandBackground
-
+import com.example.temubarang.features.claims.viewmodel.ClaimsViewModel
 import com.example.temubarang.features.profile.ui.screen.ProfileScreen
 import com.example.temubarang.features.profile.viewmodel.ProfileViewModel
-
+import androidx.compose.material3.Text
+import com.example.temubarang.features.claims.ui.screen.ClaimFormScreen
 object AppRoute {
     const val HOME = "home"
     const val LOST = "lost_items"
@@ -81,6 +82,10 @@ fun AuthenticatedNavigation(
 ) {
     val application = LocalContext.current.applicationContext as Application
     val foundVm: FoundItemsViewModel = viewModel(key = "found:${authState.userId}", factory = FoundItemsViewModel.factory(application))
+    val claimsVm: ClaimsViewModel = viewModel(
+        key = "claims:${authState.userId}",
+        factory = ClaimsViewModel.factory(application)
+    )
     val homeVm: HomeViewModel = viewModel(key = "home:${authState.userId}", factory = HomeViewModel.Factory)
     val profileVm: ProfileViewModel = viewModel(key = "profile:${authState.userId}", factory = ProfileViewModel.Factory)
     val profileState by profileVm.state.collectAsState()
@@ -261,8 +266,27 @@ fun AuthenticatedNavigation(
             composable(AppRoute.PROFILE) {
                 ProfileScreen(profileVm, onLogout, authState.isSubmitting, authState.error)
             }
-            composable("${AppRoute.CLAIMS}/{foundItemId}") {
-                ClaimsScreen(onBack = { navController.popBackStack() })
+            composable("${AppRoute.CLAIMS}/{foundItemId}") { entry ->
+
+                val foundItemId = entry.arguments?.getString("foundItemId")
+                    ?: return@composable
+
+                ClaimFormScreen(
+                    claimsViewModel = claimsVm,
+                    foundViewModel = foundVm,
+                    foundItemId = foundItemId,
+                    onBack = {
+                        navController.popBackStack()
+                    },
+                    onSubmitted = {
+                        navController.navigate(AppRoute.CLAIMS) {
+                            popUpTo(AppRoute.HOME) {
+                                inclusive = false
+                            }
+                            launchSingleTop = true
+                        }
+                    }
+                )
             }
             composable("recovery/detail/{requestId}") { entry ->
                 val id = entry.arguments?.getString("requestId") ?: return@composable
@@ -282,10 +306,18 @@ fun AuthenticatedNavigation(
                 )
             }
             composable(AppRoute.CLAIMS) {
-                ClaimsScreen(onBack = { navController.navigate(AppRoute.HOME) {
-                    popUpTo(AppRoute.HOME) { inclusive = false }
-                    launchSingleTop = true
-                } })
+                ClaimsScreen(
+                    viewModel = claimsVm,
+                    foundViewModel = foundVm,
+                    onBack = {
+                        navController.navigate(AppRoute.HOME) {
+                            popUpTo(AppRoute.HOME) {
+                                inclusive = false
+                            }
+                            launchSingleTop = true
+                        }
+                    }
+                )
             }
         }
     }
